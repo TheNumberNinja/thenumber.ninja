@@ -204,8 +204,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       '@sanity/client':
-        specifier: 8.17.0
-        version: 8.17.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)))
+        specifier: 8.18.0
+        version: 8.18.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)))
       '@sanity/image-url':
         specifier: 2.2.0
         version: 2.2.0
@@ -2319,8 +2319,8 @@ packages:
       rollup:
         optional: true
 
-  '@sanity/client@8.17.0':
-    resolution: {integrity: sha512-X7qnv2HdKPZUKlrLBRsjw+8yKqjCJd2i2V3cV1CRY5zq9k0wB1mhWpiwXiJhcRTBza8wdQtNSCdQCh8hBoZ71g==}
+  '@sanity/client@8.18.0':
+    resolution: {integrity: sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw==}
     engines: {node: '>=22.12.0'}
 
   '@sanity/image-url@2.2.0':
@@ -8481,7 +8481,7 @@ snapshots:
       estree-walker: 2.0.2
       picomatch: 4.0.7
 
-  '@sanity/client@8.17.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)))':
+  '@sanity/client@8.18.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)))':
     dependencies:
       eventsource: 5.1.7
       get-it: 9.7.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)))
