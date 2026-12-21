@@ -92,7 +92,10 @@ import '@uppy/dashboard/css/style.min.css';
       let name = file.name;
       if (taken.has(name)) {
         // Leave the names of files still waiting to upload for those files
-        uppy.getFiles().forEach(other => taken.add(other.name));
+        uppy
+          .getFiles()
+          .filter(other => !other.progress.uploadComplete)
+          .forEach(other => taken.add(other.name));
         const dot = name.lastIndexOf('.');
         const extensionStart = dot > 0 ? dot : name.length;
         for (let n = 2; taken.has(name); n++) {

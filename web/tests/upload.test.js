@@ -225,6 +225,24 @@ describe('client upload page', () => {
     });
   });
 
+  it('numbers a repeated name without counting files from a finished batch', async () => {
+    await addFiles(pdf('a (2).pdf', 'finished'));
+    await pressUpload();
+    await expectMessage('success', '1 file(s) uploaded successfully.');
+
+    (await find('.uppy-DashboardContent-addMore')).click();
+    await addFiles(pdf('a.pdf', 'first'), pdf('a.pdf', 'the second'));
+    await pressUpload();
+
+    await expectMessage('success', '2 file(s) uploaded successfully.');
+    expect(signRequests.map(({ filename }) => filename)).toEqual([
+      'a (2).pdf',
+      'a.pdf',
+      'a (2).pdf',
+    ]);
+    expect(new Set(s3Requests.map(({ key }) => key)).size).toBe(3);
+  });
+
   it('sends a file of unknown type as application/octet-stream', async () => {
     await addFiles(new File(['contents'], 'export.unknown'));
     await pressUpload();
