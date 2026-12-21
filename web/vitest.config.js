@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['src/functions/**/*.test.js'],
+    include: ['src/functions/**/*.test.js', 'tests/**/*.test.js'],
     exclude: ['node_modules', '.netlify'],
   },
 });

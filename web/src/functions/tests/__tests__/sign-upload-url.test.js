@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 // Mock external dependencies before importing the module
 vi.mock('../../../../config/utils/sanityClient.js', () => ({
@@ -20,7 +20,13 @@ vi.mock('../../../../config/functions/index.js', () => ({
   isProduction: () => false,
 }));
 
-import { validateRequest, isBlockedExtension, isValidUUID } from '../../sign-upload-url.js';
+import sanityClient from '../../../../config/utils/sanityClient.js';
+import {
+  handler,
+  validateRequest,
+  isBlockedExtension,
+  isValidUUID,
+} from '../../sign-upload-url.js';
 
 describe('isBlockedExtension', () => {
   it('blocks executable files', () => {
@@ -101,5 +107,35 @@ describe('validateRequest', () => {
     const result = validateRequest({ ...validRequest, filename: 'virus.exe' });
     expect(result.valid).toBe(false);
     expect(result.error).toContain('.exe');
+  });
+});
+
+describe('handler', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('returns the key it signed for, laid out as client, date and batch, then filename', async () => {
+    vi.stubEnv('S3_UPLOAD_REGION', 'eu-west-2');
+    vi.stubEnv('S3_UPLOAD_BUCKET', 'example-bucket');
+    vi.stubEnv('S3_ACCESS_KEY_ID', 'example-id');
+    vi.stubEnv('S3_SECRET_ACCESS_KEY', 'example-secret');
+    sanityClient.fetch.mockResolvedValueOnce({ name: 'Example & Co.' });
+    const batchId = 'a1b2c3d4-e5f6-7890-abcd-1234567890ab';
+
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({
+        clientId: 'client123',
+        batchId,
+        filename: 'June statement.pdf',
+        contentType: 'application/pdf',
+      }),
+    });
+
+    expect(response.statusCode).toBe(200);
+    const { url, key } = JSON.parse(response.body);
+    expect(key).toMatch(
+      new RegExp(`^Example  Co/\\d{4}-\\d{2}-\\d{2}-${batchId}/June statement\\.pdf$`)
+    );
+    expect(decodeURIComponent(new URL(url).pathname)).toBe(`/${key}`);
   });
 });

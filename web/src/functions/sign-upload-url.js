@@ -181,6 +181,7 @@ export const handler = Sentry.AWSLambda.wrapHandler(async function (event) {
 
   return respond(200, {
     url: signedUrl,
+    key: s3Key,
     method: 'PUT',
     headers: {
       'Content-Type': contentType,
