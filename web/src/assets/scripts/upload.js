@@ -135,7 +135,12 @@ import '@uppy/dashboard/css/style.min.css';
   });
 
   uppy.use(AwsS3, {
-    async getUploadParameters(file) {
+    // signRequest only gets the S3 request, so propose the file's ID as the key
+    // to find the file again: it is unique even when two files share a name.
+    // The signing function chooses the real key and returns it.
+    generateObjectKey: file => file.id,
+    async signRequest({ key }) {
+      const file = uppy.getFile(key);
       const response = await fetch('/.netlify/functions/sign-upload-url', {
         method: 'POST',
         headers: {
@@ -157,8 +162,8 @@ import '@uppy/dashboard/css/style.min.css';
 
       const data = await response.json();
       return {
-        method: data.method,
         url: data.url,
+        key: data.key,
         headers: data.headers,
       };
     },
