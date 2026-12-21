@@ -94,46 +94,6 @@ import '@uppy/dashboard/css/style.min.css';
     },
   });
 
-  uppy.use(Dashboard, {
-    inline: true,
-    target: '#uppy-dashboard',
-    height: 450,
-    width: '100%',
-    showProgressDetails: true,
-    proudlyDisplayPoweredByUppy: false,
-    metaFields: [
-      {
-        id: 'note',
-        name: 'Note (optional)',
-        placeholder: 'Add a note about this file...',
-        render: ({ value, onChange }, h) => {
-          return h('div', {}, [
-            h('textarea', {
-              class: 'note-field',
-              rows: 3,
-              maxLength: MAX_NOTE_LENGTH,
-              value: value || '',
-              onInput: ev => {
-                const newValue = ev.target.value;
-                if (newValue.length <= MAX_NOTE_LENGTH) {
-                  onChange(newValue);
-                }
-              },
-              placeholder: 'Add a note about this file...',
-            }),
-            h(
-              'div',
-              {
-                class: `note-counter ${(value?.length || 0) > MAX_NOTE_LENGTH - 50 ? 'warning' : ''}`,
-              },
-              `${value?.length || 0}/${MAX_NOTE_LENGTH}`
-            ),
-          ]);
-        },
-      },
-    ],
-  });
-
   uppy.use(AwsS3, {
     // signRequest only gets the S3 request, so propose the file's ID as the key
     // to find the file again: it is unique even when two files share a name.
@@ -190,4 +150,49 @@ import '@uppy/dashboard/css/style.min.css';
     console.error('Uppy error:', error);
     showError(error.message || 'An unexpected error occurred.');
   });
+
+  // Drawn last, and only then is the page's fallback message removed: if
+  // anything above throws, the client sees how to get help instead of an upload
+  // box that does nothing.
+  uppy.use(Dashboard, {
+    inline: true,
+    target: '#uppy-dashboard',
+    height: 450,
+    width: '100%',
+    showProgressDetails: true,
+    proudlyDisplayPoweredByUppy: false,
+    metaFields: [
+      {
+        id: 'note',
+        name: 'Note (optional)',
+        placeholder: 'Add a note about this file...',
+        render: ({ value, onChange }, h) => {
+          return h('div', {}, [
+            h('textarea', {
+              class: 'note-field',
+              rows: 3,
+              maxLength: MAX_NOTE_LENGTH,
+              value: value || '',
+              onInput: ev => {
+                const newValue = ev.target.value;
+                if (newValue.length <= MAX_NOTE_LENGTH) {
+                  onChange(newValue);
+                }
+              },
+              placeholder: 'Add a note about this file...',
+            }),
+            h(
+              'div',
+              {
+                class: `note-counter ${(value?.length || 0) > MAX_NOTE_LENGTH - 50 ? 'warning' : ''}`,
+              },
+              `${value?.length || 0}/${MAX_NOTE_LENGTH}`
+            ),
+          ]);
+        },
+      },
+    ],
+  });
+
+  document.querySelector('#upload-fallback')?.remove();
 })();

@@ -65,7 +65,7 @@ beforeEach(async () => {
   s3Status = () => 200;
   signRequests = [];
 
-  document.body.innerHTML = '<div id="uppy-dashboard"></div>';
+  document.body.innerHTML = '<p id="upload-fallback"></p><div id="uppy-dashboard"></div>';
   window.uploadConfig = { clientId: 'example-client' };
   vi.stubGlobal('fetch', vi.fn(signUpload));
   vi.stubGlobal('Swal', { fire: vi.fn() });
@@ -80,8 +80,9 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 
   vi.resetModules();
-  await import('../src/assets/scripts/upload.js');
 });
+
+const loadPage = () => import('../src/assets/scripts/upload.js');
 
 const find = selector => vi.waitUntil(() => document.querySelector(selector));
 
@@ -122,6 +123,13 @@ const expectMessage = (icon, text) =>
 const pdf = (name, contents) => new File([contents], name, { type: 'application/pdf' });
 
 describe('client upload page', () => {
+  beforeEach(loadPage);
+
+  it('replaces the fallback message with the upload box', async () => {
+    await find('input.uppy-Dashboard-input');
+    expect(document.querySelector('#upload-fallback')).toBeNull();
+  });
+
   it('signs a file and sends it to S3 with its type and note', async () => {
     await addFiles(pdf('statement.pdf', 'contents'));
     await addNote(0, 'June statement');
@@ -199,5 +207,20 @@ describe('client upload page', () => {
 
     await expectMessage('success', '1 file(s) uploaded successfully.');
     expect(signRequests.map(({ filename }) => filename)).toEqual(['statement.pdf']);
+  });
+});
+
+describe('client upload page when Uppy cannot be set up', () => {
+  it('keeps the fallback message and shows no upload box', async () => {
+    const { default: AwsS3 } = await import('@uppy/aws-s3');
+    const install = vi.spyOn(AwsS3.prototype, 'install').mockImplementation(() => {
+      throw new TypeError('option removed');
+    });
+
+    await expect(loadPage()).rejects.toThrow('option removed');
+    install.mockRestore();
+
+    expect(document.querySelector('#upload-fallback')).not.toBeNull();
+    expect(document.querySelector('#uppy-dashboard').childElementCount).toBe(0);
   });
 });
