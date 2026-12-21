@@ -89,11 +89,15 @@ import '@uppy/dashboard/css/style.min.css';
   function getStoredName(file) {
     if (!storedNames.has(file.id)) {
       const taken = new Set(storedNames.values());
-      const dot = file.name.lastIndexOf('.');
-      const extensionStart = dot > 0 ? dot : file.name.length;
       let name = file.name;
-      for (let n = 2; taken.has(name); n++) {
-        name = `${file.name.slice(0, extensionStart)} (${n})${file.name.slice(extensionStart)}`;
+      if (taken.has(name)) {
+        // Leave the names of files still waiting to upload for those files
+        uppy.getFiles().forEach(other => taken.add(other.name));
+        const dot = name.lastIndexOf('.');
+        const extensionStart = dot > 0 ? dot : name.length;
+        for (let n = 2; taken.has(name); n++) {
+          name = `${file.name.slice(0, extensionStart)} (${n})${file.name.slice(extensionStart)}`;
+        }
       }
       storedNames.set(file.id, name);
     }

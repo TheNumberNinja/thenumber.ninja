@@ -191,6 +191,11 @@ describe('client upload page', () => {
       stored: ['a.pdf', 'a (2).pdf', 'a (3).pdf'],
     },
     {
+      case: 'a later file already has the next numbered name',
+      names: ['a.pdf', 'a.pdf', 'a (2).pdf'],
+      stored: ['a.pdf', 'a (3).pdf', 'a (2).pdf'],
+    },
+    {
       case: 'a name has several dots or none',
       names: ['a.b.PDF', 'a.b.PDF', 'README', 'README'],
       stored: ['a.b.PDF', 'a.b (2).PDF', 'README', 'README (2)'],
@@ -200,7 +205,8 @@ describe('client upload page', () => {
     await pressUpload();
 
     await expectMessage('success', `${names.length} file(s) uploaded successfully.`);
-    expect(Object.keys(storedFiles()).sort()).toEqual([...stored].sort());
+    const expected = stored.map((name, i) => [name, { body: 'x'.repeat(i + 1), note: '' }]);
+    expect(storedFiles()).toEqual(Object.fromEntries(expected));
   });
 
   it('does not replace an uploaded file when one with the same name is retried', async () => {
