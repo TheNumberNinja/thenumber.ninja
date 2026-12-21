@@ -31,14 +31,16 @@ beforeAll(async () => {
     let body = '';
     for await (const chunk of req) body += chunk;
     const url = new URL(req.url, s3Url);
+    const status = s3Status(body);
     s3Requests.push({
+      status,
       method: req.method,
       key: decodeURIComponent(url.pathname.slice(1)),
       contentType: req.headers['content-type'],
       note: url.searchParams.get('note'),
       body,
     });
-    res.writeHead(s3Status(body), headers).end();
+    res.writeHead(status, headers).end();
   });
   await new Promise(resolve => s3.listen(0, '127.0.0.1', resolve));
   s3Url = `http://127.0.0.1:${s3.address().port}`;
@@ -120,6 +122,15 @@ const expectMessage = (icon, text) =>
     { timeout: 3000 }
   );
 
+// What S3 is left holding, by filename: a later PUT to the same key replaces the
+// earlier file, as it does in the real bucket.
+const storedFiles = () =>
+  Object.fromEntries(
+    s3Requests
+      .filter(({ status }) => status === 200)
+      .map(({ key, body, note }) => [key.split('/').at(-1), { body, note }])
+  );
+
 const pdf = (name, contents) => new File([contents], name, { type: 'application/pdf' });
 
 describe('client upload page', () => {
@@ -149,6 +160,7 @@ describe('client upload page', () => {
     ]);
     expect(s3Requests).toEqual([
       {
+        status: 200,
         method: 'PUT',
         key: `Example Client/2026-01-01-${signRequests[0].batchId}/statement.pdf`,
         contentType: 'application/pdf',
@@ -158,19 +170,53 @@ describe('client upload page', () => {
     ]);
   });
 
-  it('keeps each note with its own file when two files share a name', async () => {
+  it('stores both files, each with its own note, when two share a name', async () => {
     await addFiles(pdf('statement.pdf', 'first'), pdf('statement.pdf', 'the second'));
     await addNote(0, 'Note for the first');
     await addNote(1, 'Note for the second');
     await pressUpload();
 
     await expectMessage('success', '2 file(s) uploaded successfully.');
-    expect(s3Requests).toHaveLength(2);
-    expect(Object.fromEntries(s3Requests.map(({ body, note }) => [body, note]))).toEqual({
-      first: 'Note for the first',
-      'the second': 'Note for the second',
-    });
     expect(new Set(signRequests.map(({ batchId }) => batchId)).size).toBe(1);
+    expect(storedFiles()).toEqual({
+      'statement.pdf': { body: 'first', note: 'Note for the first' },
+      'statement (2).pdf': { body: 'the second', note: 'Note for the second' },
+    });
+  });
+
+  it.each([
+    {
+      case: 'a numbered name is already taken',
+      names: ['a.pdf', 'a (2).pdf', 'a.pdf'],
+      stored: ['a.pdf', 'a (2).pdf', 'a (3).pdf'],
+    },
+    {
+      case: 'a name has several dots or none',
+      names: ['a.b.PDF', 'a.b.PDF', 'README', 'README'],
+      stored: ['a.b.PDF', 'a.b (2).PDF', 'README', 'README (2)'],
+    },
+  ])('keeps every file when $case', async ({ names, stored }) => {
+    await addFiles(...names.map((name, i) => pdf(name, 'x'.repeat(i + 1))));
+    await pressUpload();
+
+    await expectMessage('success', `${names.length} file(s) uploaded successfully.`);
+    expect(Object.keys(storedFiles()).sort()).toEqual([...stored].sort());
+  });
+
+  it('does not replace an uploaded file when one with the same name is retried', async () => {
+    s3Status = body => (body === 'the second' ? 403 : 200);
+    await addFiles(pdf('statement.pdf', 'first'), pdf('statement.pdf', 'the second'));
+    await pressUpload();
+    await expectMessage('error', '1 file(s) uploaded, but 1 failed.');
+
+    s3Status = () => 200;
+    (await find('.uppy-StatusBar-actionBtn--retry')).click();
+
+    await expectMessage('success', '1 file(s) uploaded successfully.');
+    expect(storedFiles()).toMatchObject({
+      'statement.pdf': { body: 'first' },
+      'statement (2).pdf': { body: 'the second' },
+    });
   });
 
   it('sends a file of unknown type as application/octet-stream', async () => {

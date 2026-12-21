@@ -68,6 +68,8 @@ import '@uppy/dashboard/css/style.min.css';
   }
 
   let batchId = null;
+  // Filename each file is stored under in this batch, by Uppy file ID
+  const storedNames = new Map();
 
   function getBatchId() {
     if (!batchId) {
@@ -76,8 +78,26 @@ import '@uppy/dashboard/css/style.min.css';
     return batchId;
   }
 
-  function resetBatchId() {
+  function resetBatch() {
     batchId = null;
+    storedNames.clear();
+  }
+
+  // The S3 key ends in the filename, so a name repeated within a batch would
+  // replace the earlier file. Repeats are numbered: "a.pdf", then "a (2).pdf".
+  // A file keeps its name when it is retried.
+  function getStoredName(file) {
+    if (!storedNames.has(file.id)) {
+      const taken = new Set(storedNames.values());
+      const dot = file.name.lastIndexOf('.');
+      const extensionStart = dot > 0 ? dot : file.name.length;
+      let name = file.name;
+      for (let n = 2; taken.has(name); n++) {
+        name = `${file.name.slice(0, extensionStart)} (${n})${file.name.slice(extensionStart)}`;
+      }
+      storedNames.set(file.id, name);
+    }
+    return storedNames.get(file.id);
   }
 
   const uppy = new Uppy({
@@ -109,7 +129,7 @@ import '@uppy/dashboard/css/style.min.css';
         body: JSON.stringify({
           clientId: config.clientId,
           batchId: getBatchId(),
-          filename: file.name,
+          filename: getStoredName(file),
           contentType: file.type || 'application/octet-stream',
           note: file.meta.note || '',
         }),
@@ -132,7 +152,7 @@ import '@uppy/dashboard/css/style.min.css';
   uppy.on('complete', result => {
     if (result.failed.length === 0) {
       showSuccess(`${result.successful.length} file(s) uploaded successfully.`);
-      resetBatchId();
+      resetBatch();
     } else if (result.successful.length > 0) {
       showError(
         `${result.successful.length} file(s) uploaded, but ${result.failed.length} failed.`
