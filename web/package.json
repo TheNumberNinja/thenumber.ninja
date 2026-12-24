@@ -58,7 +58,7 @@
     "concurrently": "10.1.0",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "jsdom": "31.3.0",
     "markdown-it": "15.2.0",
     "markdown-it-anchor": "10.1.0",
