@@ -36,6 +36,12 @@ trustPolicyExclude:
   - '@portabletext/editor'
   - '@reduxjs/toolkit'
   - '@sanity/template-validator'
+  # Framework detection for the Sanity CLI (via @sanity/cli); flagged only because
+  # Vercel's releases have had no provenance since 3 August 2026, though they are
+  # still published from GitHub Actions. Pinned to the versions whose tarballs were
+  # read, so a later release is verified again.
+  - '@vercel/error-utils@2.2.2'
+  - '@vercel/frameworks@3.35.2'
   - groq
   - react-redux
   - reselect
