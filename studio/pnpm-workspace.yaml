@@ -24,6 +24,11 @@ strictPeerDependencies: true
 allowBuilds:
   esbuild: true
 
+# Supply-chain trust policy: block packages whose trust level dropped vs an
+# earlier release (provenance downgrade / possible takeover). Set here rather
+# than left to each machine's global pnpm config, so CI applies it too.
+trustPolicy: no-downgrade
+
 # pnpm 11's supply-chain check (trustPolicy) flags these mainstream transitive
 # deps as "trust downgrade" false positives, which fails `pnpm install`. Excluded
 # surgically so the verification stays ON for every other package. Revisit if
