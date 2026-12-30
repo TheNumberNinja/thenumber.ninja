@@ -1,0 +1,68 @@
+# Checks studio/ (the Sanity studio) on every PR and every push to main that
+# changes it: a frozen install, types, lint and the build. The install is the
+# main point: pnpm's trust check (trustPolicy in studio/pnpm-workspace.yaml)
+# can reject a lockfile that Renovate has just updated, and without this
+# nothing on the PR would show it.
+#
+# Deliberately unprivileged, like site-checks.yml: triggered by pull_request
+# (never pull_request_target), a read-only token, no secrets, and checkout
+# credentials not persisted. Nothing is deployed.
+#
+# The paths filter means this workflow reports nothing on PRs that don't touch
+# studio/, so it can't be a required check as it stands.
+name: studio-checks
+
+on:
+  pull_request:
+    paths:
+      - "studio/**"
+      - ".github/workflows/studio-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "studio/**"
+      - ".github/workflows/studio-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: studio
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          # Pinned so a mise release can't silently change tool resolution
+          # between runs.
+          version: 2026.9.14
+          working_directory: studio
+          install_args: node pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check types
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint:check
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Placeholders: the build only needs these to be set.
+          SANITY_STUDIO_PROJECT_ID: placeholder
+          SANITY_STUDIO_DATASET: placeholder
